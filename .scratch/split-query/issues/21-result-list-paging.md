@@ -4,7 +4,7 @@
 
 **Blocked by:** 无（可立即开始）
 
-**Status:** resolved——`npm run check`（147 tests）、`node scripts/perf-search-10k.mjs`（1 万 / 2 万条均 ALL PASS）与 `node scripts/verify-quick-input.mjs` 均通过；iPhone 14 / iOS 16.1.1 真机滚动验收待做
+**Status:** resolved——`npm run check`（147 tests）、`node scripts/perf-search-10k.mjs`（1 万 / 2 万条均 ALL PASS）与 `node scripts/verify-quick-input.mjs` 均通过；iPhone 14 / iOS 16.1.1 真机实测（2026-11-29）确认卡顿已解决
 
 - [x] 定位：建立浏览器性能反馈环 `scripts/perf-search-10k.mjs`，在 1 万条 fixture 上复现（约 600ms/击键）
 - [x] 分段测量，排除查询与补全：filter 4–6ms、suggestions <5ms、render 120–580ms、layout 420–500ms
@@ -14,7 +14,7 @@
 - [x] 性能反馈环锁定新契约：首屏只渲染一页、计数行文案、加载更多追加一页且单次点击 ≤100ms
 - [x] `npm run check` 通过；`node scripts/verify-quick-input.mjs` ALL PASS（50 项，行为未回归）
 - [x] 文档：`spec.md` 的「v1.2 追加」、`GLOSSARY.md` 的「结果分页」、`CLAUDE.md` 的 Perf check、`draft.md` 记录票号
-- [ ] iPhone 14 / iOS 16.1.1 真机验收（重点：1 万条下逐字输入、200 条卡片的滚动流畅度、「加载更多」点击）
+- [x] iPhone 14 / iOS 16.1.1 真机验收——2026-11-29 用户实测确认卡顿已解决
 
 ## 实现说明
 
@@ -31,7 +31,7 @@
 | 最小化 | 同一脚本 `--items 1000`：53–69ms PASS；`--items 100`：15–16ms PASS → 「约 1 万条命中」是必要要素 |
 | `node scripts/perf-search-10k.mjs`（修复后） | 1 万条：输入「v」82.5ms（含冷启动）、「vu」28ms、「vue」16.8ms；加载更多 12.2ms；契约检查全 PASS。2 万条：25.9 / 22.1 / 18.3ms，加载更多 13.3ms，ALL PASS |
 | `node scripts/verify-quick-input.mjs` | ALL PASS，50 项；工具栏仍两行、无横向溢出 |
-| iPhone 14 / iOS 16.1.1 真机 | 待做：1 万条下逐字输入、200 条卡片滚动、「加载更多」点击 |
+| iPhone 14 / iOS 16.1.1 真机 | 2026-11-29 用户实测确认卡顿已解决 |
 
 ## 不做
 
