@@ -130,7 +130,9 @@ try {
     const out = [];
     for (const query of ${JSON.stringify(queries)}) {
       const t0 = performance.now();
+      search.focus();
       search.value = query;
+      search.setSelectionRange(query.length, query.length); // 真实逐字输入：光标在末尾
       search.dispatchEvent(new Event('input', { bubbles: true }));
       const t1 = performance.now();
       void results.offsetHeight; // 强制同步布局，把样式/布局代价算进来

@@ -65,14 +65,15 @@ try {
   check('占位符不再含 关键词行', placeholder.includes('关键词行'), false);
 
   async function clickOp(label, value) {
-    return browser.evaluate(`(() => {
-      const search = document.querySelector('#search');
-      search.value = ${JSON.stringify(value)};
-      const btn = [...document.querySelectorAll('#toolbar .op')].find((b) => b.textContent === ${JSON.stringify(label)});
+    return withSelection(
+      value,
+      value.length,
+      value.length,
+      `const btn = [...document.querySelectorAll('#toolbar .op')].find((b) => b.textContent === ${JSON.stringify(label)});
       if (!btn) throw new Error('button not found: ${label}');
       btn.click();
-      return search.value;
-    })()`);
+      return search.value;`,
+    );
   }
 
   check('空框按 关键词^ → k^:', await clickOp('关键词^', ''), 'k^:');
@@ -98,12 +99,43 @@ try {
 
   /** 设置搜索文本并派发 input（触发过滤与候选），再在页面里求值 body。 */
   async function withSearch(value, body) {
+    return withSelection(value, value.length, value.length, body);
+  }
+
+  /** 设置搜索文本与光标/选区，派发 input，再在页面里求值 body。 */
+  async function withSelection(value, start, end, body) {
     return browser.evaluate(`(() => {
       const search = document.querySelector('#search');
+      search.focus();
       search.value = ${JSON.stringify(value)};
+      search.setSelectionRange(${start}, ${end});
       search.dispatchEvent(new Event('input', { bubbles: true }));
       ${body}
     })()`);
+  }
+
+  /** 先设值并派发 input，再只移动光标并派发 selectionchange，等两帧后读候选。 */
+  async function moveCaret(value, from, to) {
+    return browser.evaluate(
+      `(async () => {
+        const search = document.querySelector('#search');
+        const box = document.querySelector('#suggest');
+        const read = () => ({
+          hidden: box.hidden,
+          chips: [...box.querySelectorAll('.chip')].map((c) => c.textContent),
+        });
+        search.focus();
+        search.value = ${JSON.stringify(value)};
+        search.setSelectionRange(${from}, ${from});
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+        const before = read();
+        search.setSelectionRange(${to}, ${to});
+        document.dispatchEvent(new Event('selectionchange'));
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        return { before, after: read() };
+      })()`,
+      { awaitPromise: true },
+    );
   }
 
   async function resultLines(query) {
@@ -173,7 +205,7 @@ try {
   });
   check('大写前缀+全角冒号不屏蔽候选', await suggestions('K^：v'), { hidden: false, chips: ['vue'] });
   check('h: 用首词词库', await suggestions('h:v'), { hidden: false, chips: ['vue'] });
-  check('多行只补末行末词', await suggestions('foo\nk:vu'), { hidden: false, chips: ['vue'] });
+  check('多行只补光标所在行（行尾）', await suggestions('foo\nk:vu'), { hidden: false, chips: ['vue'] });
 
   check('点选裸词只替换值', await clickSuggestion('v', 'vue'), { value: 'vue', hidden: true });
   check('点选保留锚点前缀', await clickSuggestion('k^:vu', 'vue'), { value: 'k^:vue', hidden: true });
@@ -182,12 +214,122 @@ try {
   check('点选大写+全角前缀逐字保留', await clickSuggestion('K^：v', 'vue'), { value: 'K^：vue', hidden: true });
   check('点选 h: 空值补值', await clickSuggestion('h:', 'vue'), { value: 'h:vue', hidden: true });
   check('点选 k: 空值补值', await clickSuggestion('k:', '前端'), { value: 'k:前端', hidden: true });
-  check('点选多行只改末行', await clickSuggestion('foo\nk:vu', 'vue'), {
+  check('点选多行只改光标所在行', await clickSuggestion('foo\nk:vu', 'vue'), {
     value: 'foo\nk:vue',
     hidden: true,
   });
-  check('点选多 token 只改末词', await clickSuggestion('k:百度 v', 'vue'), {
+  check('点选多 token 只改光标所在词', await clickSuggestion('k:百度 v', 'vue'), {
     value: 'k:百度 vue',
+    hidden: true,
+  });
+
+  // ---------- 光标定位编辑与补全 ----------
+
+  const suggestionsAt = (value, start, end) =>
+    withSelection(
+      value,
+      start,
+      end,
+      `const box = document.querySelector('#suggest');
+      return { hidden: box.hidden, chips: [...box.querySelectorAll('.chip')].map((c) => c.textContent) };`,
+    );
+
+  check('光标在 token 中间按已输入前缀给候选', await suggestionsAt('k:vue', 4, 4), {
+    hidden: false,
+    chips: ['vue'],
+  });
+  check('光标在上一行时按该行补全', await suggestionsAt('k:vu\nfoo', 4, 4), {
+    hidden: false,
+    chips: ['vue'],
+  });
+  check('光标在两段空白之间隐藏候选', await suggestionsAt('vue  k:', 4, 4), {
+    hidden: true,
+    chips: [],
+  });
+  check('选区跨 token 时隐藏候选', await suggestionsAt('k:vue foo', 2, 8), {
+    hidden: true,
+    chips: [],
+  });
+
+  // 纯光标移动（不输入）也要刷新候选：先在末尾，再点回 token 中间。
+  check('点按移动光标后候选跟着换词', await moveCaret('k:vue foo', 9, 4), {
+    before: { hidden: true, chips: [] },
+    after: { hidden: false, chips: ['vue'] },
+  });
+
+  check('点按移入空白后候选隐藏', await moveCaret('vue  k:', 7, 4), {
+    before: {
+      hidden: false,
+      chips: ['百度', '谷歌', '必应', 'vue', 'router', '前端', '常用搜索'],
+    },
+    after: { hidden: true, chips: [] },
+  });
+
+  async function clickOpAt(label, value, start, end) {
+    return withSelection(
+      value,
+      start,
+      end,
+      `const btn = [...document.querySelectorAll('#toolbar .op')].find((b) => b.textContent === ${JSON.stringify(label)});
+      if (!btn) throw new Error('button not found: ${label}');
+      btn.click();
+      return { value: search.value, start: search.selectionStart, end: search.selectionEnd };`,
+    );
+  }
+
+  check('工具栏按钮改光标所在 token', await clickOpAt('首词', 'foo k:vue', 7, 7), {
+    value: 'foo h:vue',
+    start: 7,
+    end: 7,
+  });
+  check('工具栏按钮改光标所在行', await clickOpAt('关键词', 'foo\nbar', 1, 1), {
+    value: 'k:foo\nbar',
+    start: 3,
+    end: 3,
+  });
+  check('空白处工具栏按钮原地插入前缀', await clickOpAt('关键词', 'foo  bar', 4, 4), {
+    value: 'foo k: bar',
+    start: 6,
+    end: 6,
+  });
+  check('改写保留 token 前后空白', await clickOpAt('关键词', 'a   b  ', 5, 5), {
+    value: 'a   k:b  ',
+    start: 7,
+    end: 7,
+  });
+  check('选区跨 token 时工具栏按钮不误改', await clickOpAt('关键词', 'k:vue foo', 2, 8), {
+    value: 'k:vue foo',
+    start: 2,
+    end: 8,
+  });
+
+  async function clickSuggestionAt(value, start, end, word) {
+    return withSelection(
+      value,
+      start,
+      end,
+      `const chip = [...document.querySelectorAll('#suggest .chip')].find((c) => c.textContent === ${JSON.stringify(word)});
+      if (!chip) return null;
+      chip.click();
+      return {
+        value: search.value,
+        start: search.selectionStart,
+        end: search.selectionEnd,
+        hidden: document.querySelector('#suggest').hidden,
+      };`,
+    );
+  }
+
+  check('光标在值中间点选替换整个值', await clickSuggestionAt('k:rou', 4, 4, 'router'), {
+    value: 'k:router',
+    start: 8,
+    end: 8,
+    hidden: true,
+  });
+  check('选中值后点选替换整个值', await clickSuggestionAt('k:vue', 2, 5, '前端'), {
+    value: 'k:前端',
+    start: 4,
+    end: 4,
     hidden: true,
   });
 

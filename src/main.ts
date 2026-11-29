@@ -1,6 +1,6 @@
 import './styles.css';
 import { buildHeadVocabulary, buildQuery, buildVocabulary, type VocabEntry } from './lib/query';
-import { completions, editSearchText, FIELD_OPS, type FieldOp } from './lib/search-text';
+import { completions, editSearchText, FIELD_OPS, type EditedText, type FieldOp, type TextSelection } from './lib/search-text';
 import { parseFile, splitUrlLine, type Item } from './lib/parse';
 import {
   alternativesFor,
@@ -90,6 +90,7 @@ const countEl = app.querySelector<HTMLSpanElement>('#count')!;
 const results = app.querySelector<HTMLElement>('#results')!;
 const search = app.querySelector<HTMLTextAreaElement>('#search')!;
 const suggest = app.querySelector<HTMLDivElement>('#suggest')!;
+const toolbarEl = app.querySelector<HTMLDivElement>('#toolbar')!;
 const recentEl = app.querySelector<HTMLDivElement>('#recent')!;
 const sortbarEl = app.querySelector<HTMLDivElement>('#sortbar')!;
 const sortSelect = app.querySelector<HTMLSelectElement>('#sort-select')!;
@@ -326,29 +327,79 @@ function rollRandomOrder(): void {
   randomOrder = shuffle(items);
 }
 
-// ---------- 搜索框工具 ----------
+// ---------- 搜索框编辑与自动补全 ----------
 
-/** 对当前行末尾 token 取反 / 取消取反。 */
+/** 失焦时缓存选区：点工具栏/候选 chip 会让 textarea 失焦（或触发浏览器的延后恢复）。 */
+let savedSelection: TextSelection = { start: 0, end: 0 };
+/** 输入法组合期间不刷新候选、不读写光标。 */
+let composing = false;
+/** 已按哪个选区刷新过候选，用于合并 iOS 一次点按的多次 selectionchange。 */
+let lastHandledSelection = '';
+let pendingSuggestionFrame = 0;
+
+/** 当前光标/选区：聚焦时读 textarea，失焦时用 blur 快照。 */
+function currentSelection(): TextSelection {
+  if (document.activeElement === search) {
+    return { start: search.selectionStart, end: search.selectionEnd };
+  }
+  return savedSelection;
+}
+
+/** 选区去重键：合并 iOS 一次点按触发的多次 `selectionchange`。 */
+function selectionKey(selection: TextSelection): string {
+  return `${selection.start}:${selection.end}`;
+}
+
+/** 把编辑结果写回 textarea，并恢复光标、刷新结果与候选。 */
+function applyEdit(next: EditedText, selection: TextSelection): void {
+  if (
+    next.text === search.value &&
+    next.selection.start === selection.start &&
+    next.selection.end === selection.end
+  ) {
+    return;
+  }
+  search.value = next.text;
+  placeCaret(next.selection, next.text);
+  renderFiltered();
+}
+
+/**
+ * 聚焦并恢复光标。iOS 会在 focus 后用缓存选区覆盖，故下一帧再写一次；
+ * 写入前核对 activeElement 与文本未变，避免覆盖用户的新输入。
+ */
+function placeCaret(selection: TextSelection, expectedText: string): void {
+  const apply = (): void => {
+    if (document.activeElement !== search) return;
+    if (search.value !== expectedText) return;
+    search.setSelectionRange(selection.start, selection.end);
+  };
+  search.focus();
+  apply();
+  setTimeout(() => {
+    apply();
+    updateSuggestions();
+  }, 0);
+}
+
+/** 对光标所在 token 取反 / 取消取反。 */
 function toggleExclude(): void {
-  const next = editSearchText(search.value, { kind: 'toggleExclude' });
-  if (next === search.value) return;
-  search.value = next;
-  search.focus();
-  renderFiltered();
+  const selection = currentSelection();
+  applyEdit(editSearchText(search.value, { kind: 'toggleExclude' }, selection), selection);
 }
 
-/** 字段算子按钮：有末词则给末词加/替换前缀；无词（空框或刚换行）则追加前缀后打字。 */
+/** 字段算子按钮：给目标 token 加/换前缀；无目标且无选区时在光标处插入前缀。 */
 function applyFieldOp(op: FieldOp): void {
-  search.value = editSearchText(search.value, { kind: 'fieldOp', op });
-  search.focus();
-  renderFiltered();
+  const selection = currentSelection();
+  applyEdit(editSearchText(search.value, { kind: 'fieldOp', op }, selection), selection);
 }
-
-// ---------- 自动补全 ----------
 
 function updateSuggestions(): void {
+  if (composing) return;
+  const selection = currentSelection();
+  lastHandledSelection = selectionKey(selection);
   suggest.textContent = '';
-  const hits = completions(search.value, {
+  const hits = completions(search.value, selection, {
     keyword: vocab.map((e) => e.word),
     head: headVocab.map((e) => e.word),
   });
@@ -362,12 +413,8 @@ function updateSuggestions(): void {
     chip.type = 'button';
     chip.textContent = word;
     chip.addEventListener('click', () => {
-      const next = editSearchText(search.value, { kind: 'complete', word });
-      if (next === search.value) return;
-      search.value = next;
-      suggest.hidden = true;
-      search.focus();
-      renderFiltered();
+      const current = currentSelection();
+      applyEdit(editSearchText(search.value, { kind: 'complete', word }, current), current);
     });
     suggest.appendChild(chip);
   }
@@ -536,6 +583,43 @@ fileInput.addEventListener('change', () => {
 });
 search.addEventListener('input', renderFiltered);
 search.addEventListener('change', () => rememberRecent(search.value));
+search.addEventListener('blur', () => {
+  savedSelection = { start: search.selectionStart, end: search.selectionEnd };
+  suggest.hidden = true;
+});
+search.addEventListener('focus', () => {
+  lastHandledSelection = '';
+  updateSuggestions();
+});
+search.addEventListener('compositionstart', () => {
+  composing = true;
+});
+search.addEventListener('compositionend', () => {
+  composing = false;
+  updateSuggestions();
+});
+
+// iOS 16 没有 textarea 的元素级 selectionchange；文档级事件会因光标移动触发。
+// 延后一帧读取（一次点按可能触发多次），按选区去重，避免候选闪回旧位置。
+document.addEventListener('selectionchange', () => {
+  if (composing || document.activeElement !== search) return;
+  const selection = currentSelection();
+  const key = selectionKey(selection);
+  if (key === lastHandledSelection) return;
+  lastHandledSelection = key;
+  if (pendingSuggestionFrame !== 0) return;
+  pendingSuggestionFrame = requestAnimationFrame(() => {
+    pendingSuggestionFrame = 0;
+    if (composing || document.activeElement !== search) return;
+    updateSuggestions();
+  });
+});
+
+// 点工具栏/候选按钮时阻止 textarea 失焦。iOS 上 mousedown 是合成的鼠标事件；
+// 不用 pointerdown，避免 WebKit 取消后续 click。仍失焦时由 blur 快照 + placeCaret 兜底。
+for (const el of [toolbarEl, suggest]) {
+  el.addEventListener('mousedown', (event) => event.preventDefault());
+}
 
 sortSelect.addEventListener('change', () => {
   const value = sortSelect.value;
