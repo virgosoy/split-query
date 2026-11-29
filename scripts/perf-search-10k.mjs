@@ -160,6 +160,18 @@ try {
     if (s.cards === 0) failures.push(`输入「${s.query}」没有渲染出结果`);
   }
 
+  // 防回归：必须模拟真实逐字输入（focus + 光标在末尾）。漏掉时，光标感知的补全
+  // 会按失焦快照 0/0 取空前缀，候选变成 8 个，而耗时检查仍会全绿。
+  // fixture 里只有 `vue` 一个以 v 开头的关键词；--items <= 10 时没有非地址条目，词库为空。
+  const expectedSuggestions = samples.map((s) =>
+    ITEM_COUNT > 10 && s.query !== TYPED ? 1 : 0,
+  );
+  check(
+    '逐字输入的候选数与真实输入一致',
+    samples.map((s) => s.suggestions),
+    expectedSuggestions,
+  );
+
   // fixture 中只有前 10 条「地址」条目不含 vue
   const expectedMatches = ITEM_COUNT - 10;
   const last = samples[samples.length - 1];

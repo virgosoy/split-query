@@ -392,5 +392,5 @@
 ### Further Notes（追加）
 
 - 本段取代「v1.1 追加（2026-11-26）：自动补全字段前缀」的 Out of Scope 中「光标感知补全：仍固定作用于末行末词」；也取代「v1.1 追加（2026-11-23）：关键词锚点快捷按钮」的 Implementation Decisions 中「作用于当前编辑行最后一个词」的定位描述（其余行为不变）。
-- 设计来自 2026-11-29 grilling；iOS 16.1.1 的事件约束来自 WebKit 主源查证：元素级 `selectionchange` 到 iOS 18 才支持（WebKit bug 271033），文档级事件在 iOS 16 可用且会因光标移动触发；点按钮会失焦，但 WebKit 会缓存选区并在 `focus()` 后恢复。
+- 设计来自 2026-11-29 grilling；iOS 16.1.1 的事件约束来自 WebKit 主源查证：元素级 `selectionchange` 到 iOS 18 才支持（WebKit bug 271033），文档级事件在 iOS 16 可用且会因光标移动触发；点按钮会失焦，但 WebKit 会缓存选区并在 `focus()` 后恢复。完整证据、版本与不确定项见 `docs/reference/ios-textarea-selection.md`。
 - 实现见票 `22`。

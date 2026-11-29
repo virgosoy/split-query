@@ -49,4 +49,4 @@ Review 后收口：无操作时保留用户的选区（不折叠）；`selection
 ## 设计契约
 
 - 详规见 `spec.md` 的「v1.2 追加（2026-11-29）：光标定位的搜索编辑与补全」；设计来自 2026-11-29 grilling。
-- iOS 16.1.1 约束：元素级 `selectionchange` 到 iOS 18 才支持（WebKit bug 271033）；文档级事件在 iOS 16 可用且会因光标移动触发。点工具栏/候选按钮会让 textarea 失焦，但 WebKit 会缓存选区并在 `focus()` 后恢复；恢复要延后读取。
+- iOS 16.1.1 约束：元素级 `selectionchange` 到 iOS 18 才支持（WebKit bug 271033）；文档级事件在 iOS 16 可用且会因光标移动触发。点工具栏/候选按钮会让 textarea 失焦，但 WebKit 会缓存选区并在 `focus()` 后恢复；恢复要延后读取。完整证据与不确定项见 `docs/reference/ios-textarea-selection.md`。

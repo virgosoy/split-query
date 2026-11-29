@@ -45,6 +45,9 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+      # 光标/工具栏 UI 契约：确定性的 CDP 检查，与 smoke 共用 scripts/browser.mjs
+      - run: node scripts/verify-quick-input.mjs
+
       # smoke 内含 build；离线承诺坏了就让部署失败——这是有意为之
       - run: npm run smoke
 
