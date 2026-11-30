@@ -54,8 +54,8 @@
 - [x] feat（2026-11-29 记录）：光标定位补全前缀——光标停在某个 token 内时，候选与该 token 的字段前缀（`k:` / `h:` 系列、`!`、大小写/全角冒号）一起解析：按光标所在 token 选词库、只替换值，而不是固定取「末行末词」。
   - 设计已定稿（2026-11-29 grilling）→ 票 `22`；决定记在 `spec.md` 的「v1.2 追加（2026-11-29）：光标定位的搜索编辑与补全」
   - 范围从「补全」扩到三种编辑（`complete` / `fieldOp` / `toggleExclude`）：目标 token 由光标/选区定位；任意行可用；按偏移量改写、逐字保真；候选行随文档级 `selectionchange` 刷新；点候选/按钮保持焦点与光标
-  - 实现完成（2026-11-29）：`npm run check`（179 tests）、`node scripts/verify-quick-input.mjs`（63 项 ALL PASS）、`node scripts/perf-search-10k.mjs`（ALL PASS）均通过；iPhone 真机验收待做
-  - iPhone 14 / iOS 16.1.1 真机验收重点：点按移动光标后候选换词、一次点按双 `selectionchange` 不闪回、键盘与光标保持、IME 组合期间不打断
+  - 实现完成（2026-11-29）：`npm run check`（179 tests）、`node scripts/verify-quick-input.mjs`（63 项 ALL PASS）、`node scripts/perf-search-10k.mjs`（ALL PASS）均通过
+  - 真机验收通过（2026-11-30）：点按移动光标后候选换词、一次点按双 `selectionchange` 不闪回、键盘与光标保持、IME 组合期间不打断
 
 ## 新想法（2026-11-25 记录）
 

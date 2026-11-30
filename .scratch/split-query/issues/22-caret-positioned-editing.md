@@ -4,7 +4,7 @@
 
 **Blocked by:** 无（可立即开始）
 
-**Status:** resolved——`npm run check`（179 tests）、`node scripts/verify-quick-input.mjs`（63 项，ALL PASS）与 `node scripts/perf-search-10k.mjs`（ALL PASS）均通过；iPhone 14 / iOS 16.1.1 真机验收待做
+**Status:** resolved——`npm run check`（179 tests）、`node scripts/verify-quick-input.mjs`（63 项，ALL PASS）与 `node scripts/perf-search-10k.mjs`（ALL PASS）均通过；iPhone 14 / iOS 16.1.1 真机实测（2026-11-30）通过
 
 - [x] `search-text` seam：新增选区解析与目标 token 定位（同行、空白分隔、词首/词尾、`!`/前缀/空值、空白无目标、跨 token/跨行选区无目标）
 - [x] `completions(text, selection, vocabulary)`：按「值起点→光标」匹配；沿用票 20 的词库分工、大小写不敏感、半/全角冒号、排除完全相等、上限 8
@@ -15,7 +15,7 @@
 - [x] 扩展 `scripts/verify-quick-input.mjs`：光标定位换词/隐藏、任意行、空白、跨 token 选区、点选后文本与光标、按钮改光标处 token
 - [x] `npm run check` 通过
 - [x] 本地 CDP 人工验证覆盖各光标位置与点选/按钮场景
-- [ ] iPhone 14 / iOS 16.1.1 真机验收（点按换词、一次点按双 `selectionchange` 不闪回、键盘与光标保持、IME 组合期间不打断）
+- [x] iPhone 14 / iOS 16.1.1 真机验收——2026-11-30 用户实测通过（点按换词、一次点按双 `selectionchange` 不闪回、键盘与光标保持、IME 组合期间不打断）
 - [x] 文档：`spec.md` v1.2 追加段、`draft.md` 票号、`GLOSSARY.md`「目标 token」
 
 ## 实现说明
@@ -34,7 +34,7 @@
 | `node scripts/verify-quick-input.mjs` | ALL PASS，63 项；新增 13 项光标定位断言；390px 工具栏仍两行、无横向溢出 |
 | `node scripts/perf-search-10k.mjs` | 1 万条：输入「v」21.8ms、「vu」16.9ms、「vue」16.7ms；加载更多 12.7ms；契约检查全 PASS |
 | 本地 CDP（Vite dev，390×844，`scripts/fixtures/ui-quick-input.txt`） | 光标中间/上一行/空白/跨 token 选区、点选与按钮改写、光标恢复均通过 |
-| iPhone 14 / iOS 16.1.1 真机 | 待做：点按移动光标后候选换词；一次点按双 `selectionchange` 不闪回；点 chip/按钮后软键盘与光标保持；IME 组合期间不打断 |
+| iPhone 14 / iOS 16.1.1 真机 | 2026-11-30 用户实测通过：点按移动光标后候选换词；一次点按双 `selectionchange` 不闪回；点 chip/按钮后软键盘与光标保持；IME 组合期间不打断 |
 
 Review 后收口：无操作时保留用户的选区（不折叠）；`selectionKey` 抽出并复用于去重；验证脚本的重复 setup 抽成 `withSelection` / `moveCaret`；最近搜索恢复原逻辑；`normalizeSelection` 只夹取、不处理未定义的反向选区；perf 脚本补上真实光标。复跑 `npm run check`、`verify-quick-input.mjs`、`perf-search-10k.mjs` 均通过。
 
