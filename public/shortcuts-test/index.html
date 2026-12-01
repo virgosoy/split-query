@@ -62,17 +62,27 @@
 <div id="banner" class="banner" hidden></div>
 
 <details>
-  <summary>A–E · 基础跳转（已测：PWA 与 Safari 均可用）</summary>
-  <h2>A · 裸 scheme</h2>
+  <summary>A–E · 基础跳转（2026-12-01 真机全部通过：PWA 与 Safari）</summary>
+
+  <h3>A · 裸 scheme</h3>
   <a class="btn" href="shortcuts://">A · shortcuts://</a>
-  <h2>B · run-shortcut，&lt;a href&gt;</h2>
+  <p class="note">写法：不 run 任何快捷指令，只导航到 <code>shortcuts://</code>。<br>预期：打开「快捷指令」App，不运行 sqtest。</p>
+
+  <h3>B · run-shortcut，&lt;a href&gt; 直接跑</h3>
   <a class="btn" href="shortcuts://run-shortcut?name=sqtest">B · 链接直接 run sqtest</a>
-  <h2>C · location.href</h2>
+  <p class="note">写法：用 &lt;a href&gt; 直接导航到 <code>run-shortcut</code>，不经过 JS。<br>预期：切到「快捷指令」App 并运行 sqtest（弹提醒 ok）。</p>
+
+  <h3>C · run-shortcut，click handler 里 location.href</h3>
   <button type="button" id="c" class="btn">C · location.href 跑 sqtest</button>
-  <h2>D · window.open</h2>
+  <p class="note">写法：在 click 回调里写 <code>location.href</code>。<br>预期：同 B；验证 JS 手势导航同样被放行。</p>
+
+  <h3>D · run-shortcut，window.open</h3>
   <button type="button" id="d" class="btn">D · window.open 跑 sqtest</button>
-  <h2>E · x-callback-url（回跳 example.com）</h2>
+  <p class="note">写法：在 click 回调里调用 <code>window.open</code>。<br>预期：同 B；验证新窗口方式是否被放行。</p>
+
+  <h3>E · x-callback-url（成功会尝试回跳 example.com）</h3>
   <a class="btn" href="shortcuts://x-callback-url/run-shortcut?name=sqtest&amp;x-success=https%3A%2F%2Fexample.com">E · x-callback-url 跑 sqtest</a>
+  <p class="note">写法：用 <code>x-callback-url</code> 跑 sqtest，成功后回跳 example.com。<br>预期：sqtest 跑完后打开 example.com；<code>result</code> 的取回由 H/I/J 用 callback.html 测。</p>
 </details>
 
 <h2>F1 · 传文本（普通）</h2>
