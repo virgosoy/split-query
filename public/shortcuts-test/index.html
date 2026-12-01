@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 临时真机测试页（iOS 主屏 PWA 能否调用 shortcuts://），测完删除 -->
+<!-- 临时真机测试页（iOS 主屏 PWA 调用 shortcuts://：基础跳转 / 传参 / 结果回传），测完删除 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -7,56 +7,113 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SC 测试">
-<title>shortcuts:// 真机测试</title>
+<title>shortcuts:// 真机测试 v2</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <style>
   :root { color-scheme: light dark; }
   body { font: 16px/1.5 -apple-system, "PingFang SC", sans-serif; margin: 0; padding: 16px 16px 48px; max-width: 640px; }
   h1 { font-size: 20px; }
   h2 { font-size: 15px; margin: 24px 0 8px; }
-  p.note { font-size: 13px; opacity: .75; }
+  p.note { font-size: 13px; opacity: .75; margin: 4px 0 8px; }
   a.btn, button { display: block; width: 100%; box-sizing: border-box; padding: 14px; margin: 8px 0; font-size: 16px; text-align: center; text-decoration: none; color: #fff; background: #2563eb; border: 0; border-radius: 10px; font-family: inherit; }
   a.btn:active, button:active { opacity: .7; }
-  pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; background: rgba(127,127,127,.12); padding: 10px; border-radius: 8px; min-height: 160px; }
+  .secondary { background: #4b5563; }
+  .banner { background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; border-radius: 8px; padding: 10px; font-size: 14px; white-space: pre-wrap; word-break: break-all; }
+  pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; background: rgba(127,127,127,.12); padding: 10px; border-radius: 8px; min-height: 120px; }
   code { background: rgba(127,127,127,.15); padding: 1px 4px; border-radius: 4px; }
+  details { margin: 16px 0; }
+  summary { font-size: 15px; font-weight: 600; }
 </style>
 </head>
 <body>
-<h1>shortcuts:// 真机测试</h1>
-<p class="note">前提：快捷指令里有一个名为 <code>sqtest</code> 的快捷指令（动作：显示提醒，内容随便）。A–E 每项各点一次，记下现象。</p>
+<h1>shortcuts:// 真机测试 v2</h1>
+<p class="note">需要两个快捷指令：<br>
+<code>sqtest</code>：显示提醒（内容随意）。<br>
+<code>sqecho</code>：「获取快捷指令输入」→「快速查看」选它的输出 →「停止并输出」选它的输出。</p>
 
-<h2>A · 裸 scheme：只打开「快捷指令」App</h2>
-<a class="btn" href="shortcuts://">A · shortcuts://</a>
+<div id="banner" class="banner" hidden></div>
 
-<h2>B · run-shortcut，&lt;a href&gt; 直接跑</h2>
-<a class="btn" href="shortcuts://run-shortcut?name=sqtest">B · 链接直接 run sqtest</a>
+<details>
+  <summary>A–E · 基础跳转（已测：PWA 与 Safari 均可用）</summary>
+  <h2>A · 裸 scheme</h2>
+  <a class="btn" href="shortcuts://">A · shortcuts://</a>
+  <h2>B · run-shortcut，&lt;a href&gt;</h2>
+  <a class="btn" href="shortcuts://run-shortcut?name=sqtest">B · 链接直接 run sqtest</a>
+  <h2>C · location.href</h2>
+  <button type="button" id="c" class="btn">C · location.href 跑 sqtest</button>
+  <h2>D · window.open</h2>
+  <button type="button" id="d" class="btn">D · window.open 跑 sqtest</button>
+  <h2>E · x-callback-url（回跳 example.com）</h2>
+  <a class="btn" href="shortcuts://x-callback-url/run-shortcut?name=sqtest&amp;x-success=https%3A%2F%2Fexample.com">E · x-callback-url 跑 sqtest</a>
+</details>
 
-<h2>C · run-shortcut，click handler 里 location.href</h2>
-<button type="button" id="c">C · location.href 跑 sqtest</button>
+<h2>F1 · 传文本（普通）</h2>
+<a class="btn" id="f1">F1 · input=text，text=hello-123</a>
+<p class="note">预期：sqecho 弹出快速查看，内容为 <code>hello-123</code>。</p>
 
-<h2>D · run-shortcut，window.open</h2>
-<button type="button" id="d">D · window.open 跑 sqtest</button>
+<h2>F2 · 传文本（特殊字符）</h2>
+<a class="btn" id="f2">F2 · text=A&amp;B 中文 ?=#</a>
+<p class="note">预期：快速查看内容为 <code>A&amp;B 中文 ?=#</code>（原样）。</p>
 
-<h2>E · x-callback-url（成功会尝试回跳 example.com）</h2>
-<a class="btn" href="shortcuts://x-callback-url/run-shortcut?name=sqtest&amp;x-success=https%3A%2F%2Fexample.com">E · x-callback-url 跑 sqtest</a>
+<h2>G · 传剪贴板</h2>
+<button type="button" id="g-copy" class="btn secondary">① 复制 clip-abc-456 到剪贴板</button>
+<a class="btn" id="g-run">② 用 input=clipboard 运行 sqecho</a>
+<p class="note">预期：快速查看内容为 <code>clip-abc-456</code>。必须是两次真实点按，第二步不能由第一步自动触发。</p>
 
-<h2>页面状态日志（每次跳走 / 回来都会追加）</h2>
+<h2>H · 取结果：x-success 回调到 callback.html</h2>
+<a class="btn" id="h">H · run sqecho → 回调页</a>
+<p class="note">预期：快捷指令跑完后打开回调页，地址带 <code>?result=hello-callback</code>。记录它开在 Safari 还是主屏 App。</p>
+
+<h2>I · 取结果：x-success 回调到本页</h2>
+<a class="btn" id="i">I · run sqecho → 本页 URL</a>
+<p class="note">看 iOS 16.1.1 会不会把同 scope 的 https 回调交回已安装的主屏 App（大概率仍是 Safari）。</p>
+
+<h2>J · 取结果：特殊字符编码</h2>
+<a class="btn" id="j">J · text=A&amp;B 中文 ?=# → 回调页</a>
+<p class="note">看回调页的 <code>result</code> 是否原样还原。</p>
+
+<h2>日志（每次跳走 / 回来都会追加）</h2>
 <pre id="log"></pre>
 <script>
   const logEl = document.getElementById('log');
   function log(...parts) {
     logEl.textContent += parts.join(' ') + '\n';
   }
+
+  const base = new URL('./', location.href);
+  const callback = new URL('callback.html', base).href;
+  const runUrl = (query) => 'shortcuts://run-shortcut?name=sqecho&' + query;
+  const xcbUrl = (query) => 'shortcuts://x-callback-url/run-shortcut?name=sqecho&' + query;
+  const textQuery = (value) => 'input=text&text=' + encodeURIComponent(value);
+
+  document.getElementById('f1').href = runUrl(textQuery('hello-123'));
+  document.getElementById('f2').href = runUrl(textQuery('A&B 中文 ?=#'));
+  document.getElementById('g-run').href = runUrl('input=clipboard');
+  document.getElementById('h').href = xcbUrl(textQuery('hello-callback') + '&x-success=' + encodeURIComponent(callback));
+  document.getElementById('i').href = xcbUrl(textQuery('hello-root') + '&x-success=' + encodeURIComponent(base.href));
+  document.getElementById('j').href = xcbUrl(textQuery('A&B 中文 ?=#') + '&x-success=' + encodeURIComponent(callback));
+
+  const params = new URLSearchParams(location.search);
+  if ([...params.keys()].length) {
+    const banner = document.getElementById('banner');
+    banner.hidden = false;
+    banner.textContent = '回调参数 ' + location.search + '\nresult = ' + params.get('result');
+  }
+
   log('打开时间', new Date().toISOString());
-  log('display-mode standalone:', matchMedia('(display-mode: standalone)').matches);
-  log('navigator.standalone:', navigator.standalone);
-  log('isSecureContext:', window.isSecureContext);
-  log('navigator.share:', typeof navigator.share);
+  log('standalone:', matchMedia('(display-mode: standalone)').matches, '| navigator.standalone:', navigator.standalone);
+  log('isSecureContext:', window.isSecureContext, '| navigator.share:', typeof navigator.share);
   log('location:', location.href);
   document.addEventListener('visibilitychange', () => {
     log(new Date().toISOString(), 'visibility =', document.visibilityState);
   });
   window.addEventListener('pageshow', (e) => log('pageshow', e.persisted ? '(bfcache)' : ''));
+
+  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j']) {
+    document.getElementById(id).addEventListener('click', () => {
+      log(new Date().toISOString(), id, 'tap →', document.getElementById(id).getAttribute('href'));
+    });
+  }
   document.getElementById('c').addEventListener('click', () => {
     log(new Date().toISOString(), 'C click → location.href');
     location.href = 'shortcuts://run-shortcut?name=sqtest';
@@ -65,6 +122,14 @@
     log(new Date().toISOString(), 'D click → window.open');
     const w = window.open('shortcuts://run-shortcut?name=sqtest', '_blank');
     log('window.open returned:', w === null ? 'null' : typeof w);
+  });
+  document.getElementById('g-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText('clip-abc-456');
+      log(new Date().toISOString(), 'G-copy: clipboard 写入 ok');
+    } catch (error) {
+      log(new Date().toISOString(), 'G-copy: clipboard 写入失败', String(error));
+    }
   });
 </script>
 </body>
