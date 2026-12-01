@@ -36,6 +36,15 @@
 <h1>shortcuts:// 真机测试 v2</h1>
 
 <section class="setup">
+  <h2>测试结论（2026-12-01 真机）</h2>
+  <ul>
+    <li>A–E 基础跳转：全部通过；主屏 PWA 与 Safari 均可用。</li>
+    <li>F/G 传参：<code>input=text</code> 与 <code>input=clipboard</code> 均通过；两种环境都能把内容送进快捷指令。</li>
+    <li>H/I/J 结果回传：<code>result</code> 正确送达，但 <strong>x-success 永远在 Safari 打开</strong>——从主屏 PWA 触发也回不到 PWA。</li>
+  </ul>
+</section>
+
+<section class="setup">
   <h2>先建两个快捷指令</h2>
 
   <details open>
@@ -65,55 +74,60 @@
   <summary>A–E · 基础跳转（2026-12-01 真机全部通过：PWA 与 Safari）</summary>
 
   <h3>A · 裸 scheme</h3>
-  <a class="btn" href="shortcuts://">A · shortcuts://</a>
+  <a class="btn" id="a1" href="shortcuts://">A · shortcuts://</a>
   <p class="note">写法：不 run 任何快捷指令，只导航到 <code>shortcuts://</code>。<br>预期：打开「快捷指令」App，不运行 sqtest。</p>
+  <details class="code"><summary>按钮代码</summary><pre id="code-a1"></pre></details>
 
   <h3>B · run-shortcut，&lt;a href&gt; 直接跑</h3>
-  <a class="btn" href="shortcuts://run-shortcut?name=sqtest">B · 链接直接 run sqtest</a>
+  <a class="btn" id="b1" href="shortcuts://run-shortcut?name=sqtest">B · 链接直接 run sqtest</a>
   <p class="note">写法：用 &lt;a href&gt; 直接导航到 <code>run-shortcut</code>，不经过 JS。<br>预期：切到「快捷指令」App 并运行 sqtest（弹提醒 ok）。</p>
+  <details class="code"><summary>按钮代码</summary><pre id="code-b1"></pre></details>
 
   <h3>C · run-shortcut，click handler 里 location.href</h3>
   <button type="button" id="c" class="btn">C · location.href 跑 sqtest</button>
   <p class="note">写法：在 click 回调里写 <code>location.href</code>。<br>预期：同 B；验证 JS 手势导航同样被放行。</p>
+  <details class="code"><summary>按钮代码</summary><pre id="code-c"></pre></details>
 
   <h3>D · run-shortcut，window.open</h3>
   <button type="button" id="d" class="btn">D · window.open 跑 sqtest</button>
   <p class="note">写法：在 click 回调里调用 <code>window.open</code>。<br>预期：同 B；验证新窗口方式是否被放行。</p>
+  <details class="code"><summary>按钮代码</summary><pre id="code-d"></pre></details>
 
   <h3>E · x-callback-url（成功会尝试回跳 example.com）</h3>
-  <a class="btn" href="shortcuts://x-callback-url/run-shortcut?name=sqtest&amp;x-success=https%3A%2F%2Fexample.com">E · x-callback-url 跑 sqtest</a>
-  <p class="note">写法：用 <code>x-callback-url</code> 跑 sqtest，成功后回跳 example.com。<br>预期：sqtest 跑完后打开 example.com；<code>result</code> 的取回由 H/I/J 用 callback.html 测。</p>
+  <a class="btn" id="e1" href="shortcuts://x-callback-url/run-shortcut?name=sqtest&amp;x-success=https%3A%2F%2Fexample.com">E · x-callback-url 跑 sqtest</a>
+  <p class="note">写法：用 <code>x-callback-url</code> 跑 sqtest，成功后回跳 example.com。<br>预期：sqtest 跑完后在 Safari 打开 example.com；<code>result</code> 的取回由 H/I/J 用 callback.html 测。</p>
+  <details class="code"><summary>按钮代码</summary><pre id="code-e1"></pre></details>
 </details>
 
 <h2>F1 · 传文本（普通）</h2>
 <a class="btn" id="f1">F1 · input=text，text=hello-123</a>
-<p class="note">预期：sqecho 弹出快速查看，内容为 <code>hello-123</code>。</p>
+<p class="note">2026-12-01 实测通过（PWA / Safari）：快速查看显示 <code>hello-123</code>。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-f1"></pre></details>
 
 <h2>F2 · 传文本（特殊字符）</h2>
 <a class="btn" id="f2">F2 · text=A&amp;B 中文 ?=#</a>
-<p class="note">预期：快速查看内容为 <code>A&amp;B 中文 ?=#</code>（原样）。</p>
+<p class="note">2026-12-01 实测通过（PWA / Safari）：快速查看内容为 <code>A&amp;B 中文 ?=#</code>（原样）。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-f2"></pre></details>
 
 <h2>G · 传剪贴板</h2>
 <button type="button" id="g-copy" class="btn secondary">① 复制 clip-abc-456 到剪贴板</button>
 <a class="btn" id="g-run">② 用 input=clipboard 运行 sqecho</a>
-<p class="note">预期：快速查看内容为 <code>clip-abc-456</code>。必须是两次真实点按，第二步不能由第一步自动触发。</p>
+<p class="note">2026-12-01 实测通过（PWA / Safari）：快速查看显示 <code>clip-abc-456</code>。注意必须是两次真实点按，第二步不能由第一步自动触发。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-g-copy"></pre><pre id="code-g-run"></pre></details>
 
 <h2>H · 取结果：x-success 回调到 callback.html</h2>
 <a class="btn" id="h">H · run sqecho → 回调页</a>
-<p class="note">预期：快捷指令跑完后打开回调页，地址带 <code>?result=hello-callback</code>。记录它开在 Safari 还是主屏 App。</p>
+<p class="note">2026-12-01 实测：<code>result=hello-callback</code> 正确送达；回调页在 <strong>Safari</strong> 打开（从主屏 PWA 触发也一样）。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-h"></pre></details>
 
 <h2>I · 取结果：x-success 回调到本页</h2>
 <a class="btn" id="i">I · run sqecho → 本页 URL</a>
-<p class="note">看 iOS 16.1.1 会不会把同 scope 的 https 回调交回已安装的主屏 App（大概率仍是 Safari）。</p>
+<p class="note">2026-12-01 实测：即使回调到同 scope 的本页 URL，仍在 <strong>Safari</strong> 打开；主屏 PWA 收不到回调。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-i"></pre></details>
 
 <h2>J · 取结果：特殊字符编码</h2>
 <a class="btn" id="j">J · text=A&amp;B 中文 ?=# → 回调页</a>
-<p class="note">看回调页的 <code>result</code> 是否原样还原。</p>
+<p class="note">2026-12-01 实测通过：特殊字符经 <code>result</code> 来回原样还原。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-j"></pre></details>
 
 <h2>日志（每次跳走 / 回来都会追加）</h2>
@@ -150,6 +164,19 @@
   function anchorCode(el) {
     return '<a class="btn" href="' + el.href + '">' + el.textContent + '</a>';
   }
+  for (const id of ['a1', 'b1', 'e1']) {
+    showCode(id, anchorCode(document.getElementById(id)));
+  }
+  showCode('c',
+    '<button type="button" class="btn" id="c">' + document.getElementById('c').textContent +
+      '</button>\n\n' +
+      "location.href = 'shortcuts://run-shortcut?name=sqtest';"
+  );
+  showCode('d',
+    '<button type="button" class="btn" id="d">' + document.getElementById('d').textContent +
+      '</button>\n\n' +
+      "window.open('shortcuts://run-shortcut?name=sqtest', '_blank');"
+  );
   for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j']) {
     showCode(id, anchorCode(document.getElementById(id)));
   }

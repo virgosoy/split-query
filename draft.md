@@ -77,10 +77,11 @@
 ## 由「快捷指令集成」这一轮引出的后续（2026-11-30 记录）
 
 - [ ] feat: 从主屏 PWA 触发「快捷指令」（iOS 16.1.1）
-  - 调研结论：没有 Web API；唯一手段是 `shortcuts://run-shortcut?name=<名>&input=text&text=<参数>`，必须由用户手势触发，会切到「快捷指令」App，且无可靠回传（PWA 不注册 scheme，`x-success` 回跳只会落 Safari）
-  - 2026-12-01 真机（iPhone 14 / iOS 16.1.1）：A–E 五种基础跳转全部成功，主屏 PWA 与 Safari 均可用（裸 scheme / `<a href>` / `location.href` / `window.open` / `x-callback-url`）。进入第二步：测 `input=text` / `input=clipboard` 传参，与 `x-callback-url` 的 `x-success`（`result` 参数）结果回传
-  - 决策：**先真机实测** `shortcuts://`（主屏 PWA 里放一个 `<a href>` 按钮，看是切到快捷指令 / 跳 Safari / 无反应）；不行退回分享表方案——`navigator.share({ text })` + 一个「接收分享输入」的快捷指令，接受一次系统 UI
-  - 分享表方案注意：快捷指令的接收类型设为「URL」/「文本」；「Safari 网页」类型只有 Safari 能提供，PWA 给不了（给了也不会匹配）
+  - 调研结论：没有 Web API；唯一手段是 `shortcuts://run-shortcut?name=<名>&input=text&text=<参数>`，必须由用户手势触发，会切到「快捷指令」App
+  - 2026-12-01 真机（iPhone 14 / iOS 16.1.1）全部通过：A–E 基础跳转全部成功（裸 scheme / `<a href>` / `location.href` / `window.open` / `x-callback-url`），PWA 与 Safari 均可用；`input=text` / `input=clipboard` 传参正常；`x-success` 的 `result` 参数正确送达，但**回调永远在 Safari 打开**——从主屏 PWA 触发也回不到 PWA
+  - 决策：正式实现走 `shortcuts://`；分享表方案不再作为主路径（且它同样无法把结果回传到 PWA）
+  - 分享表方案（原兜底，已不需要）：快捷指令接收类型须为「URL」/「文本」；「Safari 网页」类型只有 Safari 能提供，PWA 给不了
+  - 设计含义：PWA → 快捷指令 可以带参、可以拿结果，但结果只能在 Safari 落地；若产品要求结果回到 PWA，只能走旁路（快捷指令写剪贴板，用户返回 PWA 后手动读取），或接受「跳 Safari 即结束」
   - 未定：传什么（查询串 / 结果 URL / 选中卡片）、快捷指令名写死还是可配置、失败时的提示文案
 
 - [ ] feat（另一需求，2026-11-30 提出）: 用快捷指令在网页里跑 JS 读取数据并做操作
