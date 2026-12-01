@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- 临时真机测试页（iOS 主屏 PWA 能否调用 shortcuts://），测完删除 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SC 测试">
+<title>shortcuts:// 真机测试</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 -apple-system, "PingFang SC", sans-serif; margin: 0; padding: 16px 16px 48px; max-width: 640px; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 15px; margin: 24px 0 8px; }
+  p.note { font-size: 13px; opacity: .75; }
+  a.btn, button { display: block; width: 100%; box-sizing: border-box; padding: 14px; margin: 8px 0; font-size: 16px; text-align: center; text-decoration: none; color: #fff; background: #2563eb; border: 0; border-radius: 10px; font-family: inherit; }
+  a.btn:active, button:active { opacity: .7; }
+  pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; background: rgba(127,127,127,.12); padding: 10px; border-radius: 8px; min-height: 160px; }
+  code { background: rgba(127,127,127,.15); padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>shortcuts:// 真机测试</h1>
+<p class="note">前提：快捷指令里有一个名为 <code>sqtest</code> 的快捷指令（动作：显示提醒，内容随便）。A–E 每项各点一次，记下现象。</p>
+
+<h2>A · 裸 scheme：只打开「快捷指令」App</h2>
+<a class="btn" href="shortcuts://">A · shortcuts://</a>
+
+<h2>B · run-shortcut，&lt;a href&gt; 直接跑</h2>
+<a class="btn" href="shortcuts://run-shortcut?name=sqtest">B · 链接直接 run sqtest</a>
+
+<h2>C · run-shortcut，click handler 里 location.href</h2>
+<button type="button" id="c">C · location.href 跑 sqtest</button>
+
+<h2>D · run-shortcut，window.open</h2>
+<button type="button" id="d">D · window.open 跑 sqtest</button>
+
+<h2>E · x-callback-url（成功会尝试回跳 example.com）</h2>
+<a class="btn" href="shortcuts://x-callback-url/run-shortcut?name=sqtest&amp;x-success=https%3A%2F%2Fexample.com">E · x-callback-url 跑 sqtest</a>
+
+<h2>页面状态日志（每次跳走 / 回来都会追加）</h2>
+<pre id="log"></pre>
+<script>
+  const logEl = document.getElementById('log');
+  function log(...parts) {
+    logEl.textContent += parts.join(' ') + '\n';
+  }
+  log('打开时间', new Date().toISOString());
+  log('display-mode standalone:', matchMedia('(display-mode: standalone)').matches);
+  log('navigator.standalone:', navigator.standalone);
+  log('isSecureContext:', window.isSecureContext);
+  log('navigator.share:', typeof navigator.share);
+  log('location:', location.href);
+  document.addEventListener('visibilitychange', () => {
+    log(new Date().toISOString(), 'visibility =', document.visibilityState);
+  });
+  window.addEventListener('pageshow', (e) => log('pageshow', e.persisted ? '(bfcache)' : ''));
+  document.getElementById('c').addEventListener('click', () => {
+    log(new Date().toISOString(), 'C click → location.href');
+    location.href = 'shortcuts://run-shortcut?name=sqtest';
+  });
+  document.getElementById('d').addEventListener('click', () => {
+    log(new Date().toISOString(), 'D click → window.open');
+    const w = window.open('shortcuts://run-shortcut?name=sqtest', '_blank');
+    log('window.open returned:', w === null ? 'null' : typeof w);
+  });
+</script>
+</body>
+</html>

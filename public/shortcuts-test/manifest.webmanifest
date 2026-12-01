@@ -1,0 +1,9 @@
+{
+  "name": "Shortcuts 跳转测试",
+  "short_name": "SC 测试",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb"
+}
