@@ -14,22 +14,50 @@
   body { font: 16px/1.5 -apple-system, "PingFang SC", sans-serif; margin: 0; padding: 16px 16px 48px; max-width: 640px; }
   h1 { font-size: 20px; }
   h2 { font-size: 15px; margin: 24px 0 8px; }
+  h3 { font-size: 14px; margin: 16px 0 6px; }
   p.note { font-size: 13px; opacity: .75; margin: 4px 0 8px; }
+  ol { margin: 6px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
   a.btn, button { display: block; width: 100%; box-sizing: border-box; padding: 14px; margin: 8px 0; font-size: 16px; text-align: center; text-decoration: none; color: #fff; background: #2563eb; border: 0; border-radius: 10px; font-family: inherit; }
   a.btn:active, button:active { opacity: .7; }
   .secondary { background: #4b5563; }
   .banner { background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; border-radius: 8px; padding: 10px; font-size: 14px; white-space: pre-wrap; word-break: break-all; }
-  pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; background: rgba(127,127,127,.12); padding: 10px; border-radius: 8px; min-height: 120px; }
+  pre { font-size: 12px; white-space: pre-wrap; word-break: break-all; background: rgba(127,127,127,.12); padding: 10px; border-radius: 8px; }
+  #log { min-height: 120px; }
   code { background: rgba(127,127,127,.15); padding: 1px 4px; border-radius: 4px; }
-  details { margin: 16px 0; }
+  details { margin: 10px 0; }
+  details.code { font-size: 13px; }
   summary { font-size: 15px; font-weight: 600; }
+  details.code summary { font-size: 13px; font-weight: 400; opacity: .8; }
+  .setup { border: 1px solid rgba(127,127,127,.35); border-radius: 10px; padding: 4px 12px 8px; }
 </style>
 </head>
 <body>
 <h1>shortcuts:// 真机测试 v2</h1>
-<p class="note">需要两个快捷指令：<br>
-<code>sqtest</code>：显示提醒（内容随意）。<br>
-<code>sqecho</code>：「获取快捷指令输入」→「快速查看」选它的输出 →「停止并输出」选它的输出。</p>
+
+<section class="setup">
+  <h2>先建两个快捷指令</h2>
+
+  <details open>
+    <summary>sqtest（基础跳转 A–E 用）</summary>
+    <ol>
+      <li>打开「快捷指令」App，点右上角「+」</li>
+      <li>「添加操作」→ 搜「显示提醒」，内容填 <code>ok</code></li>
+      <li>点「下一步」→ 命名 <code>sqtest</code>（全小写、无空格）→ 完成</li>
+    </ol>
+  </details>
+
+  <details open>
+    <summary>sqecho（传参 / 结果回传 F–J 用）</summary>
+    <ol>
+      <li>新建快捷指令，命名 <code>sqecho</code></li>
+      <li>添加操作「获取快捷指令输入」</li>
+      <li>添加「快速查看」，参数选第 2 步的输出</li>
+      <li>添加「停止并输出」，参数选第 2 步的输出</li>
+    </ol>
+    <p class="note">找不到「获取快捷指令输入」时：直接在「快速查看 / 停止并输出」的参数里插入变量「快捷指令输入」。</p>
+  </details>
+</section>
 
 <div id="banner" class="banner" hidden></div>
 
@@ -50,30 +78,41 @@
 <h2>F1 · 传文本（普通）</h2>
 <a class="btn" id="f1">F1 · input=text，text=hello-123</a>
 <p class="note">预期：sqecho 弹出快速查看，内容为 <code>hello-123</code>。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-f1"></pre></details>
 
 <h2>F2 · 传文本（特殊字符）</h2>
 <a class="btn" id="f2">F2 · text=A&amp;B 中文 ?=#</a>
 <p class="note">预期：快速查看内容为 <code>A&amp;B 中文 ?=#</code>（原样）。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-f2"></pre></details>
 
 <h2>G · 传剪贴板</h2>
 <button type="button" id="g-copy" class="btn secondary">① 复制 clip-abc-456 到剪贴板</button>
 <a class="btn" id="g-run">② 用 input=clipboard 运行 sqecho</a>
 <p class="note">预期：快速查看内容为 <code>clip-abc-456</code>。必须是两次真实点按，第二步不能由第一步自动触发。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-g-copy"></pre><pre id="code-g-run"></pre></details>
 
 <h2>H · 取结果：x-success 回调到 callback.html</h2>
 <a class="btn" id="h">H · run sqecho → 回调页</a>
 <p class="note">预期：快捷指令跑完后打开回调页，地址带 <code>?result=hello-callback</code>。记录它开在 Safari 还是主屏 App。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-h"></pre></details>
 
 <h2>I · 取结果：x-success 回调到本页</h2>
 <a class="btn" id="i">I · run sqecho → 本页 URL</a>
 <p class="note">看 iOS 16.1.1 会不会把同 scope 的 https 回调交回已安装的主屏 App（大概率仍是 Safari）。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-i"></pre></details>
 
 <h2>J · 取结果：特殊字符编码</h2>
 <a class="btn" id="j">J · text=A&amp;B 中文 ?=# → 回调页</a>
 <p class="note">看回调页的 <code>result</code> 是否原样还原。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-j"></pre></details>
 
 <h2>日志（每次跳走 / 回来都会追加）</h2>
 <pre id="log"></pre>
+
+<h2>URL 是怎么生成的</h2>
+<p class="note">链接不是写死的，载入时按当前部署地址生成，这样回调地址跟着部署 URL 走。</p>
+<details class="code"><summary>JS 代码</summary><pre id="code-helpers"></pre></details>
+
 <script>
   const logEl = document.getElementById('log');
   function log(...parts) {
@@ -92,6 +131,31 @@
   document.getElementById('h').href = xcbUrl(textQuery('hello-callback') + '&x-success=' + encodeURIComponent(callback));
   document.getElementById('i').href = xcbUrl(textQuery('hello-root') + '&x-success=' + encodeURIComponent(base.href));
   document.getElementById('j').href = xcbUrl(textQuery('A&B 中文 ?=#') + '&x-success=' + encodeURIComponent(callback));
+
+  // 每个按钮下面展示它真实使用的代码（链接是载入后生成的绝对地址）
+  function showCode(id, text) {
+    const el = document.getElementById('code-' + id);
+    if (el) el.textContent = text;
+  }
+  function anchorCode(el) {
+    return '<a class="btn" href="' + el.href + '">' + el.textContent + '</a>';
+  }
+  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j']) {
+    showCode(id, anchorCode(document.getElementById(id)));
+  }
+  showCode('g-copy',
+    '<button type="button" class="btn secondary" id="g-copy">' +
+      document.getElementById('g-copy').textContent +
+    '</button>\n\n' +
+    "await navigator.clipboard.writeText('clip-abc-456');"
+  );
+  showCode('helpers', [
+    "const base = new URL('./', location.href);",
+    "const callback = new URL('callback.html', base).href;",
+    "const runUrl = (query) => 'shortcuts://run-shortcut?name=sqecho&' + query;",
+    "const xcbUrl = (query) => 'shortcuts://x-callback-url/run-shortcut?name=sqecho&' + query;",
+    "const textQuery = (value) => 'input=text&text=' + encodeURIComponent(value);",
+  ].join('\n'));
 
   const params = new URLSearchParams(location.search);
   if ([...params.keys()].length) {
