@@ -66,6 +66,15 @@
     </ol>
     <p class="note">找不到「获取快捷指令输入」时：直接在「快速查看 / 停止并输出」的参数里插入变量「快捷指令输入」。</p>
   </details>
+
+  <details open>
+    <summary>sqwebapp（K 回程探针用）</summary>
+    <ol>
+      <li>新建快捷指令，命名 <code>sqwebapp</code></li>
+      <li>添加操作「打开 URL」，URL 粘贴 K 区显示的 <code>webapp://…</code> 地址</li>
+    </ol>
+    <p class="note">它只做一件事：用系统的 <code>webapp://</code> 启动已安装的主屏 web app。</p>
+  </details>
 </section>
 
 <div id="banner" class="banner" hidden></div>
@@ -130,6 +139,22 @@
 <p class="note">2026-12-01 实测通过：特殊字符经 <code>result</code> 来回原样还原。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-j"></pre></details>
 
+<h2>K · 回程探针：webapp:// 启动主屏 PWA</h2>
+<p class="note">社区资料称 <code>webapp://</code> 需 iOS 16.4+（未公开接口）；本机 16.1.1 在门槛下，预期无效。即使可用，冷启动也固定回首页、不带参数。</p>
+<p class="note">地址：<code id="k-url"></code></p>
+<button type="button" id="k-copy" class="btn secondary">复制 webapp:// 地址（给快捷指令用）</button>
+
+<h3>K1 · 直接点链接</h3>
+<a class="btn" id="k1">K1 · 点 webapp:// 启动</a>
+<p class="note">记录：跳到哪（SC 测试 / split-query 主体 / Safari / 无反应）。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-k1"></pre></details>
+
+<h3>K2 · 经快捷指令「打开 URL」</h3>
+<p class="note">快捷指令 <code>sqwebapp</code>：添加「打开 URL」，粘贴上面的地址，命名 sqwebapp。本按钮只负责用 <code>shortcuts://run-shortcut?name=sqwebapp</code> 跑它。</p>
+<a class="btn" id="k2">K2 · 运行 sqwebapp</a>
+<p class="note">记录：快捷指令跑完后有没有回到主屏 PWA；回的是哪一个（SC 测试 / split-query 主体）。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-k2"></pre></details>
+
 <h2>日志（每次跳走 / 回来都会追加）</h2>
 <pre id="log"></pre>
 
@@ -155,6 +180,10 @@
   document.getElementById('h').href = xcbUrl(textQuery('hello-callback') + '&x-success=' + encodeURIComponent(callback));
   document.getElementById('i').href = xcbUrl(textQuery('hello-root') + '&x-success=' + encodeURIComponent(base.href));
   document.getElementById('j').href = xcbUrl(textQuery('A&B 中文 ?=#') + '&x-success=' + encodeURIComponent(callback));
+  const webappUrl = 'webapp://' + location.host + location.pathname;
+  document.getElementById('k-url').textContent = webappUrl;
+  document.getElementById('k1').href = webappUrl;
+  document.getElementById('k2').href = 'shortcuts://run-shortcut?name=sqwebapp';
 
   // 每个按钮下面展示它真实使用的代码（链接是载入后生成的绝对地址）
   function showCode(id, text) {
@@ -177,9 +206,15 @@
       '</button>\n\n' +
       "window.open('shortcuts://run-shortcut?name=sqtest', '_blank');"
   );
-  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j']) {
+  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j', 'k1', 'k2']) {
     showCode(id, anchorCode(document.getElementById(id)));
   }
+  showCode('k-copy',
+    '<button type="button" class="btn secondary" id="k-copy">' +
+      document.getElementById('k-copy').textContent +
+    '</button>\n\n' +
+    "await navigator.clipboard.writeText('" + webappUrl + "');"
+  );
   showCode('g-copy',
     '<button type="button" class="btn secondary" id="g-copy">' +
       document.getElementById('g-copy').textContent +
@@ -210,7 +245,7 @@
   });
   window.addEventListener('pageshow', (e) => log('pageshow', e.persisted ? '(bfcache)' : ''));
 
-  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j']) {
+  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j', 'k1', 'k2']) {
     document.getElementById(id).addEventListener('click', () => {
       log(new Date().toISOString(), id, 'tap →', document.getElementById(id).getAttribute('href'));
     });
@@ -230,6 +265,14 @@
       log(new Date().toISOString(), 'G-copy: clipboard 写入 ok');
     } catch (error) {
       log(new Date().toISOString(), 'G-copy: clipboard 写入失败', String(error));
+    }
+  });
+  document.getElementById('k-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(webappUrl);
+      log(new Date().toISOString(), 'K-copy: clipboard 写入 ok →', webappUrl);
+    } catch (error) {
+      log(new Date().toISOString(), 'K-copy: clipboard 写入失败', String(error));
     }
   });
 </script>
