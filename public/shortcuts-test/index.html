@@ -75,6 +75,17 @@
     </ol>
     <p class="note">它只做一件事：用系统的 <code>webapp://</code> 启动已安装的主屏 web app。</p>
   </details>
+
+  <details open>
+    <summary>sqreturn（K3 闭环探针用）</summary>
+    <ol>
+      <li>新建快捷指令，命名 <code>sqreturn</code></li>
+      <li>添加操作「获取快捷指令输入」</li>
+      <li>添加「拷贝到剪贴板」，参数选第 2 步的输出</li>
+      <li>添加「打开 URL」，粘贴 K 区显示的 <code>webapp://…</code> 地址</li>
+    </ol>
+    <p class="note">流程：拿到页面传的文本 → 写剪贴板 → 用 webapp:// 把主屏 App 带回前台。</p>
+  </details>
 </section>
 
 <div id="banner" class="banner" hidden></div>
@@ -146,14 +157,22 @@
 
 <h3>K1 · 直接点链接</h3>
 <a class="btn" id="k1">K1 · 点 webapp:// 启动</a>
-<p class="note">记录：跳到哪（SC 测试 / split-query 主体 / Safari / 无反应）。</p>
+<p class="note">2026-12-04 实测：Safari 与主屏都提示<strong>「地址无效」</strong>——网页内容不能导航到 <code>webapp://</code>，只能由快捷指令的「打开 URL」执行。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-k1"></pre></details>
 
 <h3>K2 · 经快捷指令「打开 URL」</h3>
 <p class="note">快捷指令 <code>sqwebapp</code>：添加「打开 URL」，粘贴上面的地址，命名 sqwebapp。本按钮只负责用 <code>shortcuts://run-shortcut?name=sqwebapp</code> 跑它。</p>
 <a class="btn" id="k2">K2 · 运行 sqwebapp</a>
-<p class="note">记录：快捷指令跑完后有没有回到主屏 PWA；回的是哪一个（SC 测试 / split-query 主体）。</p>
+<p class="note">2026-12-04 实测：Safari 与主屏都能跳回主屏 App；但同 host 装有多个 web app 时<strong>只按 host 匹配、忽略路径</strong>，打开的是最近使用（最后切换）的那个。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-k2"></pre></details>
+
+<h3>K3 · 闭环探针：写剪贴板 + 带回 PWA</h3>
+<p class="note">快捷指令 <code>sqreturn</code>：获取输入 → 拷贝到剪贴板 → 打开 URL（K 区地址）。</p>
+<a class="btn" id="k3-run">K3a · 运行 sqreturn（传 roundtrip-789）</a>
+<button type="button" id="k3-read" class="btn secondary">K3b · 读取剪贴板</button>
+<pre id="k3-out" hidden></pre>
+<p class="note">记录：是否回到发起它的这个主屏 App、K3b 读到的是不是 <code>roundtrip-789</code>、读剪贴板时有没有系统「允许粘贴」提示。</p>
+<details class="code"><summary>按钮代码</summary><pre id="code-k3-run"></pre><pre id="code-k3-read"></pre></details>
 
 <h2>日志（每次跳走 / 回来都会追加）</h2>
 <pre id="log"></pre>
@@ -184,6 +203,7 @@
   document.getElementById('k-url').textContent = webappUrl;
   document.getElementById('k1').href = webappUrl;
   document.getElementById('k2').href = 'shortcuts://run-shortcut?name=sqwebapp';
+  document.getElementById('k3-run').href = 'shortcuts://run-shortcut?name=sqreturn&input=text&text=roundtrip-789';
 
   // 每个按钮下面展示它真实使用的代码（链接是载入后生成的绝对地址）
   function showCode(id, text) {
@@ -206,9 +226,15 @@
       '</button>\n\n' +
       "window.open('shortcuts://run-shortcut?name=sqtest', '_blank');"
   );
-  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j', 'k1', 'k2']) {
+  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j', 'k1', 'k2', 'k3-run']) {
     showCode(id, anchorCode(document.getElementById(id)));
   }
+  showCode('k3-read',
+    '<button type="button" class="btn secondary" id="k3-read">' +
+      document.getElementById('k3-read').textContent +
+    '</button>\n\n' +
+    'const text = await navigator.clipboard.readText();'
+  );
   showCode('k-copy',
     '<button type="button" class="btn secondary" id="k-copy">' +
       document.getElementById('k-copy').textContent +
@@ -245,7 +271,7 @@
   });
   window.addEventListener('pageshow', (e) => log('pageshow', e.persisted ? '(bfcache)' : ''));
 
-  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j', 'k1', 'k2']) {
+  for (const id of ['f1', 'f2', 'g-run', 'h', 'i', 'j', 'k1', 'k2', 'k3-run']) {
     document.getElementById(id).addEventListener('click', () => {
       log(new Date().toISOString(), id, 'tap →', document.getElementById(id).getAttribute('href'));
     });
@@ -273,6 +299,18 @@
       log(new Date().toISOString(), 'K-copy: clipboard 写入 ok →', webappUrl);
     } catch (error) {
       log(new Date().toISOString(), 'K-copy: clipboard 写入失败', String(error));
+    }
+  });
+  document.getElementById('k3-read').addEventListener('click', async () => {
+    const out = document.getElementById('k3-out');
+    out.hidden = false;
+    try {
+      const text = await navigator.clipboard.readText();
+      out.textContent = '剪贴板内容：' + JSON.stringify(text);
+      log(new Date().toISOString(), 'K3-read: ok', JSON.stringify(text));
+    } catch (error) {
+      out.textContent = '读取失败：' + String(error);
+      log(new Date().toISOString(), 'K3-read: 失败', String(error));
     }
   });
 </script>
