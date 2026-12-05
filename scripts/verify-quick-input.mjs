@@ -1,7 +1,7 @@
 /**
  * 快捷输入 UI 验证（本地手动；CI 的部署 job 也会跑）。
  *
- * 覆盖：工具栏按钮集合与顺序、文本改写、锚点查询语义、光标定位与补全、390px 两行布局。
+ * 覆盖：工具栏按钮集合与顺序、文本改写、锚点查询语义、光标定位与补全、清空输入、390px 两行布局。
  * 数据固定用 `scripts/fixtures/ui-quick-input.txt`。`draft/demo.txt` 只是手工样本，
  * 关键词行结构不固定，不作为断言数据。
  *
@@ -56,9 +56,10 @@ try {
   );
   check('按钮集合与顺序', labels, [
     '关键词', '关键词^', '关键词$', '关键词^$',
-    '首词', '首词^', '首词$', '首词^$', '排除!',
+    '首词', '首词^', '首词$', '首词^$', '排除!', '清空',
   ]);
   check('仅关键词行按钮已移除', await browser.evaluate(`document.querySelector('#btn-kline') === null`), true);
+  check('空输入时清空按钮禁用', await browser.evaluate(`document.querySelector('#btn-clear').disabled`), true);
 
   const placeholder = await browser.evaluate(`document.querySelector('#search').placeholder`);
   check('占位符含 k: 关键词', placeholder.includes('k: 关键词'), true);
@@ -331,6 +332,75 @@ try {
     start: 4,
     end: 4,
     hidden: true,
+  });
+
+  // ---------- 清空输入 ----------
+
+  const cleared = await withSelection(
+    'k:vue\nfoo',
+    3,
+    3,
+    `const btn = document.querySelector('#btn-clear');
+    const enabledBefore = !btn.disabled;
+    btn.click();
+    return {
+      enabledBefore,
+      value: search.value,
+      start: search.selectionStart,
+      end: search.selectionEnd,
+      focused: document.activeElement === search,
+      disabledAfter: btn.disabled,
+      suggestHidden: document.querySelector('#suggest').hidden,
+      keywords: [...document.querySelectorAll('#results .item-keyword')].map((e) => e.textContent),
+    };`,
+  );
+  check('清空按钮在多行输入后启用', cleared.enabledBefore, true);
+  check('清空多行输入并回到全部结果', {
+    value: cleared.value,
+    start: cleared.start,
+    end: cleared.end,
+    disabledAfter: cleared.disabledAfter,
+    suggestHidden: cleared.suggestHidden,
+    keywords: cleared.keywords,
+  }, {
+    value: '',
+    start: 0,
+    end: 0,
+    disabledAfter: true,
+    suggestHidden: true,
+    keywords: ['百度 谷歌 必应', 'vue router 前端', '常用搜索'],
+  });
+  check('清空后保持焦点', cleared.focused, true);
+
+  // 最近搜索是程序赋值、不派发 input，也必须同步「清空」的禁用态。
+  const recentSync = await browser.evaluate(`(() => {
+    const search = document.querySelector('#search');
+    const btn = document.querySelector('#btn-clear');
+    const disabledWhenEmpty = btn.disabled;
+    search.focus();
+    search.value = 'remember-me';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    search.dispatchEvent(new Event('change', { bubbles: true }));
+    const chip = [...document.querySelectorAll('#recent .chip')].find((c) => c.textContent === 'remember-me');
+    if (!chip) return { disabledWhenEmpty, chipFound: false };
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const disabledBeforeChip = btn.disabled;
+    chip.click();
+    return {
+      disabledWhenEmpty,
+      chipFound: true,
+      disabledBeforeChip,
+      value: search.value,
+      disabledAfterChip: btn.disabled,
+    };
+  })()`);
+  check('最近搜索粘贴后清空按钮启用', recentSync, {
+    disabledWhenEmpty: true,
+    chipFound: true,
+    disabledBeforeChip: true,
+    value: 'remember-me',
+    disabledAfterChip: false,
   });
 
   const layout = await browser.evaluate(`(() => {

@@ -127,6 +127,15 @@ body {
   background: var(--surface-2);
 }
 
+.op:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.op:disabled:active {
+  background: var(--surface);
+}
+
 .suggest {
   display: flex;
   flex-wrap: wrap;

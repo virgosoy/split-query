@@ -40,6 +40,7 @@ app.innerHTML = `
   <div id="toolbar" class="toolbar">
     ${fieldOpButtons}
     <button id="btn-exclude" class="op" type="button">排除!</button>
+    <button id="btn-clear" class="op" type="button" disabled>清空</button>
   </div>
   <div id="recent" class="recent" hidden></div>
   <div id="sortbar" class="sortbar" hidden>
@@ -91,6 +92,7 @@ const results = app.querySelector<HTMLElement>('#results')!;
 const search = app.querySelector<HTMLTextAreaElement>('#search')!;
 const suggest = app.querySelector<HTMLDivElement>('#suggest')!;
 const toolbarEl = app.querySelector<HTMLDivElement>('#toolbar')!;
+const clearBtn = app.querySelector<HTMLButtonElement>('#btn-clear')!;
 const recentEl = app.querySelector<HTMLDivElement>('#recent')!;
 const sortbarEl = app.querySelector<HTMLDivElement>('#sortbar')!;
 const sortSelect = app.querySelector<HTMLSelectElement>('#sort-select')!;
@@ -297,7 +299,13 @@ function createAltChip(alt: AlternativeLink): HTMLAnchorElement {
   return chip;
 }
 
+/** 「清空」只在有内容时可点；所有改值路径（输入、最近搜索、清空、启动）都同步这里。 */
+function syncClearButton(): void {
+  clearBtn.disabled = search.value === '';
+}
+
 function renderFiltered(): void {
+  syncClearButton();
   const base =
     sortMode === 'random' ? randomOrder : sortMode === 'file-reverse' ? reverse(items) : items;
   matches = base.filter(buildQuery(search.value));
@@ -388,6 +396,15 @@ function toggleExclude(): void {
   applyEdit(editSearchText(search.value, { kind: 'toggleExclude' }, selection), selection);
 }
 
+/** 清空整个搜索文本，回到空查询视图；保持焦点与光标，软键盘不收起。 */
+function clearSearch(): void {
+  if (search.value === '') return;
+  search.value = '';
+  savedSelection = { start: 0, end: 0 };
+  renderFiltered();
+  placeCaret({ start: 0, end: 0 }, '');
+}
+
 /** 字段算子按钮：给目标 token 加/换前缀；无目标且无选区时在光标处插入前缀。 */
 function applyFieldOp(op: FieldOp): void {
   const selection = currentSelection();
@@ -449,6 +466,7 @@ function renderRecent(): void {
     chip.title = '粘贴到搜索框（可再编辑）';
     chip.addEventListener('click', () => {
       search.value = q; // 粘贴回编辑框，不直接执行；由用户再输入/触发后过滤
+      syncClearButton();
       search.focus();
     });
     recentEl.appendChild(chip);
@@ -643,6 +661,7 @@ for (const btn of app.querySelectorAll<HTMLButtonElement>('.op[data-op]')) {
   btn.addEventListener('click', () => applyFieldOp(btn.dataset.op as FieldOp));
 }
 app.querySelector<HTMLButtonElement>('#btn-exclude')!.addEventListener('click', toggleExclude);
+clearBtn.addEventListener('click', clearSearch);
 
 usageBtn.addEventListener('click', openUsage);
 app.querySelector<HTMLButtonElement>('#usage-close')!.addEventListener('click', closeUsage);
