@@ -36,11 +36,13 @@
 <h1>shortcuts:// 真机测试 v2</h1>
 
 <section class="setup">
-  <h2>测试结论（2026-12-01 真机）</h2>
+  <h2>测试结论（2026-12-01 / 12-05 真机）</h2>
   <ul>
     <li>A–E 基础跳转：全部通过；主屏 PWA 与 Safari 均可用。</li>
     <li>F/G 传参：<code>input=text</code> 与 <code>input=clipboard</code> 均通过；两种环境都能把内容送进快捷指令。</li>
     <li>H/I/J 结果回传：<code>result</code> 正确送达，但 <strong>x-success 永远在 Safari 打开</strong>——从主屏 PWA 触发也回不到 PWA。</li>
+    <li>K1 网页直接导航 <code>webapp://</code>：无效（Safari 与主屏均提示「地址无效」）。</li>
+    <li>K2/K3 经快捷指令「打开 URL」：payload 被忽略，只能把最近使用的 web app 带回前台；K3 闭环通过——写剪贴板 → 回 PWA → 读回 <code>roundtrip-789</code>。</li>
   </ul>
 </section>
 
@@ -171,7 +173,7 @@
 <a class="btn" id="k3-run">K3a · 运行 sqreturn（传 roundtrip-789）</a>
 <button type="button" id="k3-read" class="btn secondary">K3b · 读取剪贴板</button>
 <pre id="k3-out" hidden></pre>
-<p class="note">记录：是否回到发起它的这个主屏 App、K3b 读到的是不是 <code>roundtrip-789</code>、读剪贴板时有没有系统「允许粘贴」提示。</p>
+<p class="note">2026-12-05 实测通过：回到发起它的主屏 App，K3b 读到 <code>roundtrip-789</code>。回程依赖「发起者 = 最近使用的 web app」，中途切去别的 web app 会串台。</p>
 <details class="code"><summary>按钮代码</summary><pre id="code-k3-run"></pre><pre id="code-k3-read"></pre></details>
 
 <h2>日志（每次跳走 / 回来都会追加）</h2>
